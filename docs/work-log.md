@@ -61,3 +61,10 @@
 - `systemd/llama.cpp.service` の `ExecStart` を、パッケージ版の `/usr/bin/llama-server` からビルド版の `%h/src/oss/llama.cpp-runtime/build/bin/llama-server` に変えた。どの PC も同じ場所にビルドしておく前提。
 - README の systemd の節を、リポジトリの service と `llama.env` を前提にした説明に直し、chat-template の表から消えたプリセット（vntl、translategemma-12b）を外した。
 - この PC で `./deploy -f` を実行した。`~/.config/llama.cpp/models.ini` はリンクではなく 11/5 時点のコピーだった（中身は合流前のローカル版と同一だったので失うものはなし）。元のファイルは `models.ini.bak` と `llama.cpp.service.bak` に残っている。`llama.env` は旧 service の `--cors-origins` から作られた。再起動後、ビルド版で起動し、拡張のオリジンへの CORS 許可と翻訳 API の応答を確認した。
+
+## 2026-12-05
+
+- 自宅 PC（13400F）にも `~/src/oss/llama.cpp-runtime` を作り、v1.1.1 をビルドした。GPU は RTX 4070 なので `CMAKE_CUDA_ARCHITECTURES=89`（README の 86 は RTX 30 系の値）。ビルドは約 6 分。
+- これまで自宅は `llama.cpp.service.d/plamo.conf` で `~/src/llama.cpp-plamo`（ac931b5）のビルドを起動していた。v1.1.1 は plamo3 トークナイザー対応を含むので、`plamo.conf` を `plamo.conf.disabled` に改名して無効にし、リポジトリの service どおりビルド版で起動するようにした。
+- v1.1.1 に上げた理由は Qwen4（`unknown pre-tokenizer type: 'qwen4'` で読めなかった。対応は 2026-12-03 の #33626）。Qwen4-35B-A3B UD-IQ2_XXS は `--fit` で 4070 に載り、生成は約 85 tok/s。
+- 切り替え後、gemma-4-E4B-it-qat（MTP の draft 込み）、plamo-3-translate-0.8b、nemotron-3-nano-30b-a3b の応答を確認した。nemotron は `reasoning_budget_tokens` を付けると推論と本文が正しく分かれる（`reasoning_budget_message` なしで上限を小さくすると、推論の続きが本文に漏れることがあった）。
