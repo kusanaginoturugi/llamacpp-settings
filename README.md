@@ -122,6 +122,18 @@ Hugging Face から取得する GGUF には chat template が含まれている�
 使っているテンプレートは、このリポジトリの `models/` に置き、`models.ini` からは
 `/home/onoue/src/llamacpp-settings/models/〜.jinja` を指す。自宅と職場で同じファイルを使うため。
 
+`plamo-3-translate-0.8b` は GGUF も `models/plamo-3-translate-0.8b-Q4_K_M.gguf` を `model =` で直接指す。
+`models/*.gguf` は git の管理外なので、PC ごとに置く。llama.cpp のキャッシュにあるファイルへのシンボリックリンクでよい。
+
+```sh
+C=~/.cache/huggingface/hub/models--pfnet--plamo-3-translate-0.8b-GGUF
+ln -s "$C/snapshots/$(cat $C/refs/main)/plamo-3-translate-0.8b-Q4_K_M.gguf" \
+  ~/src/llamacpp-settings/models/plamo-3-translate-0.8b-Q4_K_M.gguf
+```
+
+キャッシュにないときは、先に一度 `llama-server -hf pfnet/plamo-3-translate-0.8b-GGUF:Q4_K_M` で落とす。
+翻訳先は `chat_template_kwargs` の `target_lang` に `ja`・`en` のような小文字の言語コードで渡す（`Japanese` は弾かれる）。
+
 ## モデル設定
 
 `~/.config/llama.cpp/models.ini`（このリポジトリの `models.ini`）に書く。書き方の例:
@@ -813,6 +825,7 @@ VRAM 使用量に効く主な設定は `ctx-size`、`parallel`、`n-gpu-layers`�
 | gemma-4-12b-it-qat-imatrix | 16384 × 1 | 7.9G（32768 だと 8.3G で載らないことがある） |
 
 - E4B（qat）と並べて載せられるのは translategemma-4b まで。12B は E4B と同時には載らない。
+- nemotron-3-nano-30b-a3b（IQ4_XS、18.2GB）は VRAM に載り切らないので、`--fit` に任せて溢れたエキスパートを RAM に置く。ほかのモデルは下ろし、RAM を 8GB ほど空けてから使う（VRAM と速度は未計測）。
 - Gemma 4 は KV キャッシュが小さく、12B を 32768 から 8192 に絞っても 0.5GB ほどしか減らない。
 - ctx-size を書かないと、モデルが対応する最大の長さで KV を取ろうとして失敗する。必ず書く。
 - translategemma-12b（2048 × 1 でも載らない）と vntl-llama3-8b-v2（Q8_0、重みだけで 8GB）は載らないので消した。
