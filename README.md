@@ -430,6 +430,7 @@ Web UI に出る `permissions.write = true` は確認表示用のメタ情報で
 Offline-llm-translator ブラウザ拡張機能から llama-server にアクセスするには、拡張のオリジン（`moz-extension://<内部 UUID>`）を許可する。
 UUID は PC（Firefox のプロファイル）ごとに違うので、`llama.env` の `LLAMA_ARG_CORS_ORIGINS`（`--cors-origins` と同じ意味）に書く。
 拡張機能の ID が変わった場合は、`llama.env` を差し替える。
+ビルド版（v1.1.1 で確認）は、許可していないオリジンを 403（`Cross-origin request not allowed`）で弾く。拡張の `host_permissions` があっても通らないので、UUID がずれると翻訳がまったく動かなくなる。journal の `(CORS) rejected cross-origin request` に、弾かれたオリジンが出る。
 
 `--ui-mcp-proxy` は llama-server の Web UI から MCP を使うために必要。
 

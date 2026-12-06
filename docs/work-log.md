@@ -68,3 +68,10 @@
 - これまで自宅は `llama.cpp.service.d/plamo.conf` で `~/src/llama.cpp-plamo`（ac931b5）のビルドを起動していた。v1.1.1 は plamo3 トークナイザー対応を含むので、`plamo.conf` を `plamo.conf.disabled` に改名して無効にし、リポジトリの service どおりビルド版で起動するようにした。
 - v1.1.1 に上げた理由は Qwen4（`unknown pre-tokenizer type: 'qwen4'` で読めなかった。対応は 2026-12-03 の #33626）。Qwen4-35B-A3B UD-IQ2_XXS は `--fit` で 4070 に載り、生成は約 85 tok/s。
 - 切り替え後、gemma-4-E4B-it-qat（MTP の draft 込み）、plamo-3-translate-0.8b、nemotron-3-nano-30b-a3b の応答を確認した。nemotron は `reasoning_budget_tokens` を付けると推論と本文が正しく分かれる（`reasoning_budget_message` なしで上限を小さくすると、推論の続きが本文に漏れることがあった）。
+
+## 2026-12-06
+
+- 自宅 PC（13400F）で offline-browser-translate が動かなくなった。`llama.env` の `LLAMA_ARG_CORS_ORIGINS` が、もう使っていない Developer Edition のプロファイル（`twqfcuxh.dev-edition-default`、拡張の UUID `4cd634bd-…`）のままで、いま使っているプロファイル 2 の UUID（`6c10cd5f-…`）になっていなかった。10/24 に旧 service の `--cors-origins` から `llama.env` を作ったとき、古い UUID がそのまま引き継がれていた。
+- 12/5 まで動いていたのは、plamo のビルドが許可していないオリジンに `Access-Control-Allow-Origin` を付けないだけで、拡張の `host_permissions` で CORS の判定が飛ばされていたから。v1.1.1 は 403 で弾くので、ずれが表に出た。
+- `llama.env` の UUID をプロファイル 2 のものに直して（元は `llama.env.bak`）、service を再起動した。拡張のオリジンを付けた `/v1/models` と `/v1/chat/completions` が 200 と ACAO を返すことを確認した。
+- 2 台を行き来していることは直接の原因ではない（`llama.env` は PC ごとで同期しない）。もう片方の PC も v1.1.1 にしたら、`llama.env` の UUID がそのプロファイルの「内部 UUID」と合っているかを見る。
