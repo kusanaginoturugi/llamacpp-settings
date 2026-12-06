@@ -75,3 +75,4 @@
 - 12/5 まで動いていたのは、plamo のビルドが許可していないオリジンに `Access-Control-Allow-Origin` を付けないだけで、拡張の `host_permissions` で CORS の判定が飛ばされていたから。v1.1.1 は 403 で弾くので、ずれが表に出た。
 - `llama.env` の UUID をプロファイル 2 のものに直して（元は `llama.env.bak`）、service を再起動した。拡張のオリジンを付けた `/v1/models` と `/v1/chat/completions` が 200 と ACAO を返すことを確認した。
 - 2 台を行き来していることは直接の原因ではない（`llama.env` は PC ごとで同期しない）。もう片方の PC も v1.1.1 にしたら、`llama.env` の UUID がそのプロファイルの「内部 UUID」と合っているかを見る。
+- スクリーンキャプチャの画像・レイアウト・テキスト確認用途（Gemma 4 の対抗）として、`models.ini` に `[qwen3-vl-8b-instruct]`（`Qwen/Qwen3-VL-8B-Instruct-GGUF:Q4_K_M`、`ctx-size = 16384`、`parallel = 1`、`flash-attn = on`、VL 向け推奨パラメータ）を追加した。`hf download` で本体（4.68 GiB）と `mmproj-F16`（1.08 GiB）を取得して `./deploy` で再起動し、`/v1/chat/completions` へ PNG 画像を渡して読み取り応答を確認した（常駐込みの VRAM 使用量は 11474 / 12282 MiB）。
