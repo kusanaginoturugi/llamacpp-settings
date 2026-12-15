@@ -38,7 +38,7 @@ systemctl --user restart llama.cpp
 
 パッケージ版の更新がひどく遅れた時期があって、`~/src/oss/llama.cpp-runtime` でリリースタグをビルドして使っていた。
 パッケージ版が追いつくようになったので、2026-12-15 にパッケージ版に戻した（ビルドし直す手間のほうが大きい）。
-パッケージ版にまだない新しい機能やモデルがどうしても要るときは、同じ場所にリリースタグを `-DGGML_CUDA=ON` でビルドし、`ExecStart` を `%h/src/oss/llama.cpp-runtime/build/bin/llama-server` に戻せばいい（`CMAKE_CUDA_ARCHITECTURES` は RTX 30 系が 86、RTX 40 系が 89）。
+パッケージ版にまだない新しい機能やモデルがどうしても要るときは、`~/src/oss/llama.cpp-runtime` に clone し直してリリースタグを `-DGGML_CUDA=ON` でビルドし、`ExecStart` を `%h/src/oss/llama.cpp-runtime/build/bin/llama-server` に戻せばいい（`CMAKE_CUDA_ARCHITECTURES` は RTX 30 系が 86、RTX 40 系が 89）。
 
 ## GPU/CUDA 確認
 

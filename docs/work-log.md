@@ -81,5 +81,5 @@
 
 - `llama.cpp.service` をビルド版（`~/src/oss/llama.cpp-runtime`、v1.1.1）からパッケージ版の `/usr/bin/llama-server` に戻した。パッケージ版（ALHP の `llama-cpp` 1.1.1-1.1、`ggml-cuda` 1.2.0）が上流のリリースから 4 日で来るようになり、毎回ビルドし直すほうが手間だと制作者が判断した。
 - 自宅 PC（13400F）で切り替えた。`llama-server --list-devices` で RTX 4070 が見え、gemma-4-12b-it-qat-imatrix が GPU に載った（約 8GB）。xtranslator-llm-proxy 経由の翻訳と CORS（拡張のオリジンは 200、ほかは 403）も確認した。
-- README のインストール・更新の手順をパッケージ版に書き換え、ビルド版に戻すときの手順を短く残した。ビルド版の `~/src/oss/llama.cpp-runtime` は消していない。
+- README のインストール・更新の手順をパッケージ版に書き換え、ビルド版に戻すときの手順を短く残した。ビルド版の `~/src/oss/llama.cpp-runtime`（1.1GB）は、切り替えを確かめたあと消した。
 - 職場の PC は未切り替え。`git pull` のあと、`sudo pacman -S --needed llama-cpp ggml-cuda` を入れてから `systemctl --user daemon-reload && systemctl --user restart llama.cpp` する。
