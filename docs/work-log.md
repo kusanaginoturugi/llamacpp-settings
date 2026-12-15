@@ -76,3 +76,10 @@
 - `llama.env` の UUID をプロファイル 2 のものに直して（元は `llama.env.bak`）、service を再起動した。拡張のオリジンを付けた `/v1/models` と `/v1/chat/completions` が 200 と ACAO を返すことを確認した。
 - 2 台を行き来していることは直接の原因ではない（`llama.env` は PC ごとで同期しない）。もう片方の PC も v1.1.1 にしたら、`llama.env` の UUID がそのプロファイルの「内部 UUID」と合っているかを見る。
 - スクリーンキャプチャの画像・レイアウト・テキスト確認用途（Gemma 4 の対抗）として、`models.ini` に `[qwen3-vl-8b-instruct]`（`Qwen/Qwen3-VL-8B-Instruct-GGUF:Q4_K_M`、`ctx-size = 16384`、`parallel = 1`、`flash-attn = on`、VL 向け推奨パラメータ）を追加した。`hf download` で本体（4.68 GiB）と `mmproj-F16`（1.08 GiB）を取得して `./deploy` で再起動し、`/v1/chat/completions` へ PNG 画像を渡して読み取り応答を確認した（常駐込みの VRAM 使用量は 11474 / 12282 MiB）。
+
+## 2026-12-15
+
+- `llama.cpp.service` をビルド版（`~/src/oss/llama.cpp-runtime`、v1.1.1）からパッケージ版の `/usr/bin/llama-server` に戻した。パッケージ版（ALHP の `llama-cpp` 1.1.1-1.1、`ggml-cuda` 1.2.0）が上流のリリースから 4 日で来るようになり、毎回ビルドし直すほうが手間だと制作者が判断した。
+- 自宅 PC（13400F）で切り替えた。`llama-server --list-devices` で RTX 4070 が見え、gemma-4-12b-it-qat-imatrix が GPU に載った（約 8GB）。xtranslator-llm-proxy 経由の翻訳と CORS（拡張のオリジンは 200、ほかは 403）も確認した。
+- README のインストール・更新の手順をパッケージ版に書き換え、ビルド版に戻すときの手順を短く残した。ビルド版の `~/src/oss/llama.cpp-runtime` は消していない。
+- 職場の PC は未切り替え。`git pull` のあと、`sudo pacman -S --needed llama-cpp ggml-cuda` を入れてから `systemctl --user daemon-reload && systemctl --user restart llama.cpp` する。

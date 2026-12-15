@@ -9,57 +9,36 @@
 
 ## 前提
 
-- `llama-server` は自前でビルドしたものを使う。置き場所は `/home/onoue/src/oss/llama.cpp-runtime/build/bin/llama-server`
-- パッケージ版は更新が遅いので使わない
+- `llama-server` はパッケージ版（`/usr/bin/llama-server`）を使う。GPU は `ggml-cuda` パッケージで使う
 - モデル設定ファイルは、このリポジトリの `models.ini` を `~/.config/llama.cpp/models.ini` にリンクして使う
 - llama.cpp の Web UI が `/home/onoue/src/oss/llama.cpp/tools/ui/dist` にある
 - server は `127.0.0.1:8080` で待ち受ける
 
 ## インストール
 
-パッケージ版は上流のリリースに追いつくのが遅い。だから llama.cpp を `~/src/oss/llama.cpp-runtime` に clone して、リリースタグをビルドする。
-Web UI の dist を取っている `~/src/oss/llama.cpp` とは別のチェックアウトにしてある。こうしておくと、作業中のツリーをいじっても稼働中のサーバーに影響しない。
-
-ビルドには CUDA（`nvcc` は `/opt/cuda/bin/nvcc`）、`cmake`、`ninja` を使う。
+パッケージ版の `llama-cpp` と、CUDA で動かすための `ggml-cuda` を入れる。
 
 ```sh
-sudo pacman -S --needed cuda cmake ninja
-git clone https://github.com/ggml-org/llama.cpp.git ~/src/oss/llama.cpp-runtime
-cd ~/src/oss/llama.cpp-runtime
-git checkout v0.9.0
-cmake -B build -G Ninja \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DGGML_CUDA=ON \
-  -DCMAKE_CUDA_ARCHITECTURES=86
-cmake --build build --target llama-server -j
+sudo pacman -S --needed llama-cpp ggml-cuda
+llama-server --version
+llama-server --list-devices
 ```
 
-`CMAKE_CUDA_ARCHITECTURES=86` は RTX 30 系（Ampere）用の値。GPU が違う PC では、その GPU の compute capability に合わせて変える。
-`build/bin/` には `llama-server` と共有ライブラリ（`libllama.so` など）ができる。systemd からはこの `llama-server` を直接起動する。
-
-ビルドできたか確認する。
-
-```sh
-~/src/oss/llama.cpp-runtime/build/bin/llama-server --version
-```
+`--list-devices` に `CUDA0: NVIDIA GeForce …` が出れば GPU が使える。
 
 ### 更新
 
-新しいタグを取ってきてビルドし直し、サービスを再起動する。
+`sudo pacman -Syu` で上がる。上がったらサービスを再起動する。
 
 ```sh
-cd ~/src/oss/llama.cpp-runtime
-git fetch --tags
-git checkout <新しいタグ>
-cmake --build build --target llama-server -j
 systemctl --user restart llama.cpp
 ```
 
-### パッケージ版が残っている場合
+### 以前のビルド版
 
-`llama-cpp` パッケージが入っていると、PATH 上の `llama-server` / `llama-cli` は `/usr/bin` のパッケージ版を指す。
-`command -v llama-server` で出てくるのはビルド版じゃないので、ビルド版を動かすときはフルパスで指定する。
-ビルド版は `llama-server` だけ作っているので、`llama-cli` はパッケージ版を使う。
+パッケージ版の更新がひどく遅れた時期があって、`~/src/oss/llama.cpp-runtime` でリリースタグをビルドして使っていた。
+パッケージ版が追いつくようになったので、2026-12-15 にパッケージ版に戻した（ビルドし直す手間のほうが大きい）。
+パッケージ版にまだない新しい機能やモデルがどうしても要るときは、同じ場所にリリースタグを `-DGGML_CUDA=ON` でビルドし、`ExecStart` を `%h/src/oss/llama.cpp-runtime/build/bin/llama-server` に戻せばいい（`CMAKE_CUDA_ARCHITECTURES` は RTX 30 系が 86、RTX 40 系が 89）。
 
 ## GPU/CUDA 確認
 
@@ -75,13 +54,13 @@ GPU 名、Driver Version、CUDA Version、VRAM 使用量が出ればドライバ
 `llama-server` のビルド情報を確認する。
 
 ```sh
-~/src/oss/llama.cpp-runtime/build/bin/llama-server --version
+llama-server --version
 ```
 
 CUDA 対応ビルドかどうかは、起動ログで確認するのが確実。
 
 ```sh
-~/src/oss/llama.cpp-runtime/build/bin/llama-server -hf unsloth/gemma-4-E4B-it-GGUF:Q4_K_M \
+llama-server -hf unsloth/gemma-4-E4B-it-GGUF:Q4_K_M \
   --n-gpu-layers 1 \
   --ctx-size 512 \
   --no-webui
@@ -274,7 +253,7 @@ watch -n 1 nvidia-smi
 CLI で問題なければ、次に一時的に server として起動して OpenAI 互換 API と Web UI で確認する。
 
 ```sh
-~/src/oss/llama.cpp-runtime/build/bin/llama-server -hf unsloth/gemma-4-E4B-it-GGUF:Q4_K_M \
+llama-server -hf unsloth/gemma-4-E4B-it-GGUF:Q4_K_M \
   --host 127.0.0.1 \
   --port 18080 \
   --jinja \
@@ -369,7 +348,7 @@ service はこのリポジトリの [`systemd/llama.cpp.service`](systemd/llama.
 [Service]
 Type=simple
 EnvironmentFile=%h/.config/llama.cpp/llama.env
-ExecStart=%h/src/oss/llama.cpp-runtime/build/bin/llama-server \
+ExecStart=/usr/bin/llama-server \
   --host 127.0.0.1 \
   --port 8080 \
   --models-preset %h/.config/llama.cpp/models.ini \
@@ -380,7 +359,7 @@ ExecStart=%h/src/oss/llama.cpp-runtime/build/bin/llama-server \
   --ui-mcp-proxy
 ```
 
-`ExecStart` は、`~/src/oss/llama.cpp-runtime` でビルドした `llama-server` を指す（「インストール」を参照）。どの PC でも同じ場所にビルドしておく。
+`ExecStart` は、パッケージ版の `/usr/bin/llama-server` を指す（「インストール」を参照）。どの PC にも `llama-cpp` と `ggml-cuda` を入れておく。
 PC ごとに違う設定（Firefox 拡張の ID）は `llama.env` に置き、`--cors-origins` は service に書かない。
 
 `--models-max 2` は同時ロードするモデル数の上限。2 つまで載せたままにしておけるが、実際に載るかは VRAM 次第。
@@ -430,7 +409,7 @@ Web UI に出る `permissions.write = true` は確認表示用のメタ情報で
 Offline-llm-translator ブラウザ拡張機能から llama-server にアクセスするには、拡張のオリジン（`moz-extension://<内部 UUID>`）を許可する。
 UUID は PC（Firefox のプロファイル）ごとに違うので、`llama.env` の `LLAMA_ARG_CORS_ORIGINS`（`--cors-origins` と同じ意味）に書く。
 拡張機能の ID が変わった場合は、`llama.env` を差し替える。
-ビルド版（v1.1.1 で確認）は、許可していないオリジンを 403（`Cross-origin request not allowed`）で弾く。拡張の `host_permissions` があっても通らないので、UUID がずれると翻訳がまったく動かなくなる。journal の `(CORS) rejected cross-origin request` に、弾かれたオリジンが出る。
+v1.1.1（ビルド版とパッケージ版の両方で確認）は、許可していないオリジンを 403（`Cross-origin request not allowed`）で弾く。拡張の `host_permissions` があっても通らないので、UUID がずれると翻訳がまったく動かなくなる。journal の `(CORS) rejected cross-origin request` に、弾かれたオリジンが出る。
 
 `--ui-mcp-proxy` は llama-server の Web UI から MCP を使うために必要。
 
