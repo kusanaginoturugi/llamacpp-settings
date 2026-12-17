@@ -83,3 +83,8 @@
 - 自宅 PC（13400F）で切り替えた。`llama-server --list-devices` で RTX 4070 が見え、gemma-4-12b-it-qat-imatrix が GPU に載った（約 8GB）。xtranslator-llm-proxy 経由の翻訳と CORS（拡張のオリジンは 200、ほかは 403）も確認した。
 - README のインストール・更新の手順をパッケージ版に書き換え、ビルド版に戻すときの手順を短く残した。ビルド版の `~/src/oss/llama.cpp-runtime`（1.1GB）は、切り替えを確かめたあと消した。
 - 職場の PC は未切り替え。`git pull` のあと、`sudo pacman -S --needed llama-cpp ggml-cuda` を入れてから `systemctl --user daemon-reload && systemctl --user restart llama.cpp` する。
+
+## 2026-12-17
+
+- 自宅 PC（13400F）で plamo-3-translate-0.8b が読み込めなくなっていた。`~/.cache/huggingface/hub/models--pfnet--plamo-3-translate-0.8b-GGUF` が丸ごと消えていて、`models/plamo-3-translate-0.8b-Q4_K_M.gguf` のシンボリックリンクが切れていた（消えた原因は不明）。
+- `hf download pfnet/plamo-3-translate-0.8b-GGUF plamo-3-translate-0.8b-Q4_K_M.gguf` で取り直した。snapshot は `7de4409…` から `437115d…` に変わっていたので、README の手順でリンクを張り直した。`target_lang: "ja"` で翻訳が返ることを確認した。
